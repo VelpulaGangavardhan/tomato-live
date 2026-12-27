@@ -1,0 +1,6 @@
+.git
+.env*
+*.db*
+*.jpg
+node_modules
+*.log

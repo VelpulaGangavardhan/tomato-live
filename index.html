@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tomato Live · Dispatch desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f3;color:#202820;font:15px/1.5 system-ui,sans-serif}header{background:white;border-bottom:1px solid #deded9}nav,main{width:min(1120px,92%);margin:auto}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}nav{height:76px}strong{font-size:21px;letter-spacing:-1px}strong i{color:#d73824;font-style:normal}a{color:#384238;text-decoration:none;font-weight:600}h1{font-size:clamp(30px,5vw,48px);line-height:1.1;letter-spacing:-2px;margin:12px 0}p{margin:8px 0;color:#606860}main{padding:44px 0}.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;margin:28px 0}article{border-radius:20px;background:white;border:1px solid #deded9;padding:24px;overflow:hidden}small{font-weight:700;letter-spacing:1.5px;font-size:11px;text-transform:uppercase;color:#686e69}h2{font-size:21px;margin:0 0 12px;letter-spacing:-.7px}button,input{font:inherit;border-radius:10px;padding:12px 16px;border:1px solid #ddd}button{background:#c9321c;color:white;font-weight:650;border:none;cursor:pointer}button:disabled{opacity:.6;cursor:default}button:hover{filter:brightness(.93)}#run{width:100%;margin-top:18px}svg{width:100%;background:#eef0e7;border-radius:14px;margin:15px 0}text{font:bold 14px system-ui;fill:#283528}ol{list-style:none;padding:0;margin:0}li{padding:12px 0;color:#777;border-bottom:1px solid #eee}li:before{content:'○';margin-right:14px}li.done{color:#12654d;font-weight:600}li.done:before{content:'✓'}#badge{background:#efefeb;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:bold}form{display:flex;gap:8px}input{min-width:0;flex:1}#answer{overflow-wrap:anywhere}#err{color:#a32311}footer{font-size:13px;color:#626762;margin-top:18px}@media(max-width:760px){.grid{grid-template-columns:1fr}article{padding:16px}main{padding:25px 0}nav{height:64px}}
+</style>
+<header><nav><strong><i>● Tomato</i> Live</strong><a href="/docs">API reference ↗</a></nav></header>
+<main><small>Operations / Sandbox</small><h1>Dispatch desk</h1>
+<p>Run a delivery from checkout to doorstep using the live API.</p>
+<div class="grid"><article><div class="line"><h2>Delivery route</h2><span id="badge">Awaiting order</span></div>
+<svg viewBox="0 0 550 260" role="img" aria-label="Illustrative delivery route from kitchen to customer">
+<defs><pattern id="blocks" width="100" height="70" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)"><rect width="100" height="70" fill="none" stroke="white" stroke-width="8"/><rect x="12" y="12" width="46" height="44" rx="6" fill="#e3e6db"/></pattern></defs>
+<rect width="550" height="260" fill="url(#blocks)"/><path d="M370 -20 Q300 80 402 140 T450 290" stroke="#bcdfe7" stroke-width="31" fill="none"/>
+<path d="M70 200 L480 60" fill="none" stroke="white" stroke-width="13"/><path d="M70 200 L480 60" stroke="#d34029" stroke-width="5" stroke-dasharray="9 5"/>
+<circle cx="70" cy="200" r="10" fill="#c9321c"/><circle cx="480" cy="60" r="10" fill="#192f22"/>
+<text x="40" y="234">Kitchen</text><text x="420" y="36">Customer</text>
+<circle id="bike" cx="70" cy="200" r="10" stroke="white" stroke-width="4" fill="#14845e" visibility="hidden"/></svg>
+<div class="line"><div><small>Delivery ETA</small><h2 id="eta">—</h2></div><div><small>Rider</small><h2 id="rider">Unassigned</h2></div><div><small>Payment</small><h2 id="paid">—</h2></div></div>
+<p id="feed">Illustrative route · Waiting for live updates</p></article>
+<article><h2>Order timeline</h2><p id="ref">Start a test order for ₹320.</p>
+<ol><li>Placed & paid</li><li>Accepted by kitchen</li><li>Ready for dispatch</li><li>Rider assigned</li><li>Picked up</li><li>Delivered</li></ol>
+<button id="run">Start demo order →</button><p role="alert" id="err"></p></article></div>
+<article><h2>Order support</h2><form><input aria-label="Question" maxlength="500" required value="Where is my order?"><button disabled id="send">Ask support</button></form>
+<p id="answer" aria-live="polite">Start an order to ask about location or delays.</p></article>
+<footer>Sandbox only · No real charges · Positions simulated every 5 seconds</footer></main>
+<script type="module">
+const el=id=>document.getElementById(id),run=el('run')
+let d,step=0,timer,progress=0,controller
+async function request(path,user,body){
+ const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(user?{Authorization:'Bearer '+user.token}:{})},body:JSON.stringify(body)})
+ const json=await r.json()
+ if(!r.ok)throw Error(json.error.message)
+ return json
+}
+function render(o){
+ el('badge').textContent=o.status.replace('_',' ')
+ el('eta').textContent=o.status==='DELIVERED'?'Arrived':o.eta_minutes+' min'
+ el('paid').textContent=o.paid?'Paid':'Pending'
+ el('rider').textContent=o.rider_id?'#'+o.rider_id:'Unassigned'
+ el('ref').textContent='Order #'+o.id.slice(0,8)+' · ₹'+o.total
+ el('feed').textContent='Last update · '+new Date().toLocaleTimeString()
+ const f=o.status==='DELIVERED'?1:o.rider_location?(o.rider_location.lat-d.near.lat)/0.021:0
+ el('bike').setAttribute('visibility',o.rider_id?'visible':'hidden')
+ el('bike').setAttribute('cx',70+410*f)
+ el('bike').setAttribute('cy',200-140*f)
+}
+async function listen(signal){
+ const r=await fetch('/api/orders/'+d.order.id+'/track',{headers:{Authorization:'Bearer '+d.customer.token},signal})
+ if(!r.ok)throw Error('Tracking unavailable')
+ let pending=''
+ for await(const chunk of r.body.pipeThrough(new TextDecoderStream())){
+  const parts=(pending+chunk).split('\n\n')
+  pending=parts.pop()
+  for(const part of parts)if(part.startsWith('data: '))render(JSON.parse(part.slice(6)))
+ }
+}
+const fail=e=>{if(e.name!=='AbortError')el('err').textContent=e.message}
+function ping(){
+ return request('riders/'+d.rider.id+'/location',d.rider,{lat:d.near.lat+.021*progress,lng:d.near.lng+.019*progress})
+}
+run.onclick=async()=>{
+ run.disabled=true
+ el('err').textContent=''
+ try{
+  if(!step||step===6){
+   controller?.abort()
+   d=await request('demo',null,{})
+   progress=0
+   step=0
+   render(d.order)
+   controller=new AbortController()
+   listen(controller.signal).catch(fail)
+   timer=setInterval(()=>{if(step===5)progress=Math.min(1,progress+.2);ping().catch(fail)},5000)
+   el('send').disabled=false
+   el('answer').textContent='Try asking “Why is it late?”'
+  }else if(step===3){
+   const path='riders/'+d.rider.id+'/offers'
+   const f=(await request(path,d.rider)).offers.find(x=>x.order_id===d.order.id)
+   if(!f)throw Error('No current offer. Retry after the dispatch worker finds a rider.')
+   render(await request(path+'/'+f.offer_id+'/accept',d.rider,{}))
+  }else{
+   if(step===5){progress=1;await ping()}
+   render(await request('orders/'+d.order.id+'/status',step<3?d.shop:d.rider,{status:['','ACCEPTED','READY','','PICKED_UP','DELIVERED'][step]}))
+   if(step===5){clearInterval(timer);controller.abort()}
+  }
+  step++
+  document.querySelectorAll('li').forEach((li,i)=>li.classList.toggle('done',i<step))
+  run.textContent=['','Accept at kitchen','Mark ready','Accept rider offer','Pick up order','Complete delivery','Start another order'][step]+' →'
+ }catch(e){fail(e)}finally{run.disabled=false}
+}
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ try{el('answer').textContent='As of '+new Date().toLocaleTimeString()+' · '+(await request('support/ask',d.customer,{order_id:d.order.id,question:document.querySelector('input').value})).answer}catch(e){fail(e)}
+}
+</script></html>
+

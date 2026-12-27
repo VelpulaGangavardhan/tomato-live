@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tomato Live | API</title>
+<a href="/">← Dispatch desk</a> · <a href="/openapi.json">OpenAPI JSON</a><div id="swagger"></div>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script>if(window.SwaggerUIBundle)SwaggerUIBundle({url:'/openapi.json',dom_id:'#swagger',validatorUrl:null});else fetch('/openapi.json').then(r=>r.json()).then(s=>document.querySelector('#swagger').innerText=JSON.stringify(s,null,2))</script></html>
