@@ -1,5 +1,9 @@
 # Tomato Live
 
+[Live dispatch desk](https://tomato-live-suo3.onrender.com/) · [Live API reference](https://tomato-live-suo3.onrender.com/docs) · [Health check](https://tomato-live-suo3.onrender.com/health)
+
+The free Singapore service can take a minute to wake. Test data is temporary.
+
 Order dispatch and live tracking for a single-city food delivery service. A kitchen marks a paid order ready, a background worker offers it to a nearby rider, and the customer watches the delivery over server-sent events.
 
 **Run locally** at [the dispatch desk](http://localhost:3000/) · [Swagger UI](http://localhost:3000/docs) · [OpenAPI](http://localhost:3000/openapi.json) · [Architecture](ARCHITECTURE.md)
